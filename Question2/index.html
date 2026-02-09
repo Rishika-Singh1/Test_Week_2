@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub User Search</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: #f7c5a8; /* Peach background */
+            max-width: 700px; 
+            margin: 50px auto; 
+            padding: 0 20px; 
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        /* Search box */
+        .search-box { 
+            display: flex; 
+            gap: 10px; 
+            margin-bottom: 30px; 
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+        }
+
+        input { 
+            flex: 1; 
+            padding: 12px; 
+            border: 1px solid #ccc; 
+            border-radius: 6px; 
+            font-size: 15px;
+        }
+
+        button { 
+            padding: 12px 20px; 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        /* Profile card */
+        .profile-card { 
+            background: #ffffff; 
+            padding: 20px; 
+            border-radius: 10px; 
+            border: 1px solid #ddd; 
+            text-align: left; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+        }
+
+        .profile-card img {
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* Repo list */
+        .repo-list { 
+            list-style: none; 
+            padding: 0; 
+            margin: 0;
+        }
+
+        .repo-item { 
+            background: #f8f9fa; 
+            border: 1px solid #e0e0e0; 
+            margin: 6px 0; 
+            padding: 10px; 
+            border-radius: 6px; 
+            font-size: 14px;
+        }
+
+        .error { 
+            color: red; 
+            font-weight: bold; 
+        }
+    </style>
+</head>
+<body>
+
+    <h2>GitHub Search</h2>
+
+    <div class="search-box">
+        <input type="text" id="username-input" placeholder="Enter GitHub username...">
+        <button onclick="searchUser()">Search</button>
+    </div>
+
+    <div id="display-area"></div>
+
+    <script>
+        async function searchUser() {
+            const username = document.getElementById('username-input').value;
+            const displayArea = document.getElementById('display-area');
+            
+            if(!username) return;
+            displayArea.innerHTML = "Searching...";
+
+            try {
+                // 1. Fetch Profile info
+                const userRes = await fetch(`https://api.github.com/users/${username}`);
+                
+                // Error handling: 404
+                if (userRes.status === 404) {
+                    displayArea.innerHTML = `<p class="error">User "${username}" not found (404).</p>`;
+                    return;
+                }
+                
+                const userData = await userRes.json();
+
+                // 2. Fetch latest 5 repositories
+                const repoRes = await fetch(`https://api.github.com/users/${username}/repos?sort=created&per_page=5`);
+                const repos = await repoRes.json();
+
+                // Build repo list
+                let reposHTML = repos.map(repo => `<li class="repo-item">${repo.name}</li>`).join('');
+
+                // Display profile + repos
+                displayArea.innerHTML = `
+                    <div class="profile-card">
+                        <img src="${userData.avatar_url}" width="100" style="border-radius:50%">
+                        <h3>${userData.login}</h3>
+                        <p>${userData.bio || "No bio available"}</p>
+                        <p><strong>Followers:</strong> ${userData.followers}</p>
+                        <hr>
+                        <h4>Latest 5 Repositories:</h4>
+                        <ul class="repo-list">${reposHTML || "<li>No public repos found.</li>"}</ul>
+                    </div>
+                `;
+
+            } catch (err) {
+                displayArea.innerHTML = `<p class="error">An error occurred. Please try again.</p>`;
+            }
+        }
+    </script>
+
+</body>
+</html>
